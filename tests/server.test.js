@@ -194,6 +194,25 @@ describe('access control', { skip }, () => {
         }
     });
 
+    test('a page opened from an allowed IP cannot create secrets from another one', async () => {
+        const server = await startServer({ AUTH_IPS: '10.0.0.0/8', TRUSTED_PROXIES: PROXY });
+        try {
+            const page = await fetch(server.url, { headers: { 'X-Forwarded-For': '10.0.0.1' } });
+            const cookie = page.headers.get('set-cookie').split(';')[0];
+            const token = (await page.text()).match(/data-csrf-token="(\w+)"/)[1];
+            const writeFrom = (ip) => fetch(`${server.url}/write/`, {
+                method: 'POST',
+                headers: { 'X-Forwarded-For': ip, Cookie: cookie, 'X-CSRF-Token': token },
+                body: JSON.stringify({ secret: CIPHERTEXT, expiry: 3600 }),
+            });
+
+            assert.equal((await writeFrom('192.0.2.1')).status, 403);
+            assert.equal((await writeFrom('10.0.0.1')).status, 201);
+        } finally {
+            server.stop();
+        }
+    });
+
     test('X-Forwarded-For is ignored unless it comes from a trusted proxy', async () => {
         assert.equal(await statusFor({ AUTH_IPS: '10.0.0.0/8' }, '10.0.0.1'), 403);
     });

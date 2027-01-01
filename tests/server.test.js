@@ -30,7 +30,13 @@ async function startServer(env) {
         });
     });
     const php = spawn('php', ['-S', `127.0.0.1:${port}`, '-t', path.join(dir, 'html')], {
-        env: { ...process.env, AUTH_IPS: '', TRUSTED_PROXIES: '', ...env },
+        env: {
+            ...process.env,
+            PHP_INI_SCAN_DIR: path.delimiter + path.join(__dirname, '../docker'), // The image's settings, on top of the local ones
+            AUTH_IPS: '',
+            TRUSTED_PROXIES: '',
+            ...env,
+        },
         stdio: 'ignore',
     });
     const url = `http://127.0.0.1:${port}`;
@@ -187,6 +193,23 @@ describe('access control', { skip }, () => {
     test('a CIDR range with a mistyped prefix matches nobody', async () => {
         for (const range of ['10.0.0.0/', '10.0.0.0/x', '10.0.0.0/33', '10.0.0.0/-8']) {
             assert.equal(await statusFor({ AUTH_IPS: range, TRUSTED_PROXIES: PROXY }, '10.0.0.0'), 403, range);
+        }
+    });
+});
+
+describe('database failure', { skip }, () => {
+    test('is answered with a 500 that reveals nothing, not with a success', async () => {
+        const server = await startServer({});
+        try {
+            fs.writeFileSync(server.database, 'not a database '.repeat(100));
+
+            for (const page of ['/', '/write/', '/read/']) {
+                const response = await fetch(server.url + page, { method: page === '/' ? 'GET' : 'POST' });
+                assert.equal(response.status, 500, page);
+                assert.doesNotMatch(await response.text(), /PDOException|common\.php/, page);
+            }
+        } finally {
+            server.stop();
         }
     });
 });

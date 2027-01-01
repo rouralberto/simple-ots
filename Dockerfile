@@ -16,14 +16,9 @@ RUN sed -i 's/^ServerTokens .*/ServerTokens Prod/; s/^ServerSignature .*/ServerS
       '    Require all denied' \
       '</Directory>' \
       > /etc/apache2/conf-available/simple-ots.conf \
- && a2enconf simple-ots \
- && printf '%s\n' \
-      'expose_php = Off' \
-      '; The image has no php.ini, and PHP then prints errors to visitors with status 200. Log them and send a 500.' \
-      'display_errors = Off' \
-      'log_errors = On' \
-      > /usr/local/etc/php/conf.d/simple-ots.ini
+ && a2enconf simple-ots
 
+COPY docker/simple-ots.ini /usr/local/etc/php/conf.d/
 COPY html /var/www/html
 
 RUN mkdir -p /var/www/db && chown -R www-data:www-data /var/www/db

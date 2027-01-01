@@ -165,7 +165,7 @@ To run the tests (Node.js 20+, nothing to install), from the root of the reposit
 node --test
 ```
 
-The server tests start the app on PHP's built-in server, so they also need PHP 8.5+ with pdo_sqlite; without PHP they are skipped.
+The server tests run the app on PHP's built-in server; without PHP they are skipped.
 
 ## License
 

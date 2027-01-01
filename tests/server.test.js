@@ -180,20 +180,22 @@ describe('access control', { skip }, () => {
     }
 
     test('only clients in AUTH_IPS can create secrets', async () => {
-        const env = { AUTH_IPS: '10.0.0.0/9', TRUSTED_PROXIES: PROXY };
+        const env = { AUTH_IPS: '10.0.0.0/9,2001:db8::/32', TRUSTED_PROXIES: PROXY };
 
         assert.equal(await statusFor(env, '10.127.0.1'), 200);
         assert.equal(await statusFor(env, '10.128.0.1'), 403);
+        assert.equal(await statusFor(env, '2001:db8::1'), 200);
+        assert.equal(await statusFor(env, '2001:db9::1'), 403);
+    });
+
+    test('a mistyped CIDR range matches nobody', async () => {
+        for (const range of ['10.0.0.0/', '10.0.0.0/x', '10.0.0.0/33', '10.0.0.0/-8', '10.0.0/8']) {
+            assert.equal(await statusFor({ AUTH_IPS: range, TRUSTED_PROXIES: PROXY }, '10.0.0.0'), 403, range);
+        }
     });
 
     test('X-Forwarded-For is ignored unless it comes from a trusted proxy', async () => {
         assert.equal(await statusFor({ AUTH_IPS: '10.0.0.0/8' }, '10.0.0.1'), 403);
-    });
-
-    test('a CIDR range with a mistyped prefix matches nobody', async () => {
-        for (const range of ['10.0.0.0/', '10.0.0.0/x', '10.0.0.0/33', '10.0.0.0/-8']) {
-            assert.equal(await statusFor({ AUTH_IPS: range, TRUSTED_PROXIES: PROXY }, '10.0.0.0'), 403, range);
-        }
     });
 });
 

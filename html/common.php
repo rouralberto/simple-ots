@@ -363,25 +363,38 @@ function ip_matches(string $ip, array $ranges): bool
         && array_any($ranges, fn(string $range) => ip_in_range(inet_pton($ip), $range));
 }
 
-function ip_in_range(string $ip_bin, string $range): bool
+/**
+ * Check that a value is an IP address ("10.0.0.1") or a CIDR range ("10.0.0.0/8", "2001:db8::/32").
+ */
+function is_valid_ip_range(string $range): bool
 {
-    [$subnet, $bits] = array_pad(explode('/', $range, 2), 2, null);
-    if (filter_var($subnet, FILTER_VALIDATE_IP) === false) {
+    [$address, $prefix] = array_pad(explode('/', $range, 2), 2, null);
+
+    if (filter_var($address, FILTER_VALIDATE_IP) === false) {
         return false;
     }
+    if ($prefix === null) {
+        return true;
+    }
+
+    $max_prefix = str_contains($address, ':') ? 128 : 32; // IPv6 or IPv4
+    return ctype_digit($prefix) && $prefix <= $max_prefix;
+}
+
+function ip_in_range(string $ip_bin, string $range): bool
+{
+    if (!is_valid_ip_range($range)) {
+        return false;
+    }
+
+    [$subnet, $bits] = array_pad(explode('/', $range, 2), 2, null);
 
     $subnet_bin = inet_pton($subnet);
     if (strlen($subnet_bin) !== strlen($ip_bin)) {
         return false;
     }
 
-    // A mistyped prefix must match nothing: cast to an integer, "10.0.0.0/" would become /0 and match everyone.
-    $max_bits = strlen($ip_bin) * 8;
-    $bits     = filter_var($bits ?? $max_bits, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => $max_bits]]);
-    if ($bits === false) {
-        return false;
-    }
-
+    $bits      = $bits === null ? strlen($ip_bin) * 8 : (int)$bits;
     $bytes     = intdiv($bits, 8);
     $remainder = $bits % 8;
 

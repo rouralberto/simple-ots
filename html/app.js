@@ -141,6 +141,9 @@
                     { 'X-CSRF-Token': csrfToken }
                 );
 
+                // Nothing was stored (e.g. an error page sent as 200): keep the text rather than show a dead link.
+                if (!result.uuid) throw new Error(t('js.generic_error'));
+
                 csrfToken = result.csrfToken;
                 const url = new URL('/', window.location.origin);
                 url.searchParams.set('read', result.uuid);

@@ -17,7 +17,12 @@ RUN sed -i 's/^ServerTokens .*/ServerTokens Prod/; s/^ServerSignature .*/ServerS
       '</Directory>' \
       > /etc/apache2/conf-available/simple-ots.conf \
  && a2enconf simple-ots \
- && echo 'expose_php = Off' > /usr/local/etc/php/conf.d/simple-ots.ini
+ && printf '%s\n' \
+      'expose_php = Off' \
+      '; The image has no php.ini, and PHP then prints errors to visitors with status 200. Log them and send a 500.' \
+      'display_errors = Off' \
+      'log_errors = On' \
+      > /usr/local/etc/php/conf.d/simple-ots.ini
 
 COPY html /var/www/html
 

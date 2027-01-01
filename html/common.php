@@ -225,8 +225,8 @@ function get_template(string $name, array $vars = []): string
 
     // Translations are trusted markup and may hold {{NAME}} placeholders themselves, so they go in first.
     return file_get_contents(__DIR__ . "/templates/$name.html")
-        |> (fn(string $html) => preg_replace_callback('/\{\{t:([\w.]+)\}\}/', fn(array $match) => t($match[1]), $html))
-        |> (fn(string $html) => strtr($html, array_combine($placeholders, $values)));
+        |> preg_replace_callback('/\{\{t:([\w.]+)\}\}/', fn(array $match) => t($match[1]), ?)
+        |> strtr(?, array_combine($placeholders, $values));
 }
 
 /**
@@ -251,7 +251,7 @@ function absolute_url(string $path): string
  */
 function render_page(string $body, int $status = 200, string $title = 'Simple OTS', string $preview = 'site'): never
 {
-    $js_strings = array_filter(translations(), fn(string $key) => str_starts_with($key, 'js.'), ARRAY_FILTER_USE_KEY);
+    $js_strings = array_filter(translations(), str_starts_with(?, 'js.'), ARRAY_FILTER_USE_KEY);
 
     http_response_code($status);
     echo get_template('header', [
@@ -348,8 +348,8 @@ function is_https(): bool
 function get_env_list(string $name): array
 {
     return (string)getenv($name)
-        |> (fn(string $value) => explode(',', $value))
-        |> (fn(array $items) => array_map(trim(...), $items))
+        |> explode(',', ?)
+        |> array_map(trim(...), ?)
         |> array_filter(...)
         |> array_values(...);
 }
@@ -360,7 +360,7 @@ function get_env_list(string $name): array
 function ip_matches(string $ip, array $ranges): bool
 {
     return filter_var($ip, FILTER_VALIDATE_IP) !== false
-        && array_any($ranges, fn(string $range) => ip_in_range(inet_pton($ip), $range));
+        && array_any($ranges, ip_in_range(inet_pton($ip), ?));
 }
 
 /**
@@ -424,8 +424,8 @@ function get_remote_ip(): string
     }
 
     $chain = $_SERVER['HTTP_X_FORWARDED_FOR']
-        |> (fn(string $header) => explode(',', $header))
-        |> (fn(array $hops) => array_map(trim(...), $hops))
+        |> explode(',', ?)
+        |> array_map(trim(...), ?)
         |> array_reverse(...)
         |> (fn(array $hops) => [$remote_ip, ...$hops]);
 

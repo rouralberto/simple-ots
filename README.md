@@ -155,7 +155,7 @@ cd simple-ots
 # docker-compose.yml already mounts ./html into the container, so edits are live
 docker-compose up
 
-# Or, without Docker: requires PHP 8.5+ with pdo_sqlite (http://localhost counts as a secure origin)
+# Or, without Docker: requires PHP 8.6+ with pdo_sqlite (http://localhost counts as a secure origin)
 mkdir -p db && cd html && php -S localhost:8000
 ```
 

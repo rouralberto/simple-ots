@@ -141,6 +141,9 @@
                     { 'X-CSRF-Token': csrfToken }
                 );
 
+                // Nothing was stored (e.g. an error page sent as 200): keep the text rather than show a dead link.
+                if (!result.uuid) throw new Error(t('js.generic_error'));
+
                 csrfToken = result.csrfToken;
                 const url = new URL('/', window.location.origin);
                 url.searchParams.set('read', result.uuid);
@@ -221,9 +224,11 @@
                 response = null;
             }
 
-            if (!response || !response.ok) {
+            const body = response ? await response.json().catch(() => ({})) : {};
+
+            // No secret in a successful response means an error page sent as 200: keep the key so the user can retry.
+            if (!response || !response.ok || !body.secret) {
                 const gone = response && response.status === 404;
-                const body = response ? await response.json().catch(() => ({})) : {};
                 showError(errorBox, body.error || t('js.network_error'));
                 if (gone) {
                     intro.hidden = true;
@@ -242,7 +247,7 @@
 
             try {
                 const key = await OTSCrypto.importKey(keyString);
-                output.value = await OTSCrypto.decrypt((await response.json()).secret, key);
+                output.value = await OTSCrypto.decrypt(body.secret, key);
             } catch (err) {
                 showError(errorBox, t('js.decrypt_failed'));
                 return;

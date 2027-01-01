@@ -16,9 +16,9 @@ RUN sed -i 's/^ServerTokens .*/ServerTokens Prod/; s/^ServerSignature .*/ServerS
       '    Require all denied' \
       '</Directory>' \
       > /etc/apache2/conf-available/simple-ots.conf \
- && a2enconf simple-ots \
- && echo 'expose_php = Off' > /usr/local/etc/php/conf.d/simple-ots.ini
+ && a2enconf simple-ots
 
+COPY docker/simple-ots.ini /usr/local/etc/php/conf.d/
 COPY html /var/www/html
 
 RUN mkdir -p /var/www/db && chown -R www-data:www-data /var/www/db

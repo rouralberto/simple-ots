@@ -159,6 +159,14 @@ docker-compose up
 mkdir -p db && cd html && php -S localhost:8000
 ```
 
+To run the tests (Node.js 20+, nothing to install), from the root of the repository:
+
+```bash
+node --test
+```
+
+The server tests run the app on PHP's built-in server; without PHP they are skipped.
+
 ## License
 
 This project is licensed under the terms of the LICENSE file included in the repository.

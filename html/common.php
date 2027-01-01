@@ -375,7 +375,13 @@ function ip_in_range(string $ip_bin, string $range): bool
         return false;
     }
 
-    $bits      = $bits === null ? strlen($ip_bin) * 8 : (int)$bits;
+    // A mistyped prefix must match nothing: cast to an integer, "10.0.0.0/" would become /0 and match everyone.
+    $max_bits = strlen($ip_bin) * 8;
+    $bits     = filter_var($bits ?? $max_bits, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => $max_bits]]);
+    if ($bits === false) {
+        return false;
+    }
+
     $bytes     = intdiv($bits, 8);
     $remainder = $bits % 8;
 
